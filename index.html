@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product Leadership Radar</title>
+<style>
+:root{--bg:#f6f5f2;--fg:#1c1c1e;--mut:#5c5c63;--card:#fff;--bd:#dedbd3;--ac:#b4410f}
+:root[data-theme=dark]{--bg:#141416;--fg:#ececea;--mut:#a3a3ab;--card:#1d1d20;--bd:#34343a;--ac:#ff8a4c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141416;--fg:#ececea;--mut:#a3a3ab;--card:#1d1d20;--bd:#34343a;--ac:#ff8a4c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,'Times New Roman',serif}
+h1,h2,h3,button,select,input,.tag,.meta{font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+a{color:var(--ac)}main,header{max-width:1100px;margin:auto;padding:1rem}
+header{display:flex;flex-wrap:wrap;gap:.5rem 1rem;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--bd)}
+h1{margin:0;font-size:1.6rem}h2{font-size:1.2rem;margin:2.2rem 0 .8rem;border-left:4px solid var(--ac);padding-left:.6rem}h3{font-size:1rem;margin:.2rem 0}
+.meta{color:var(--mut);font-size:.85rem}.theme{font-style:italic;margin:.3rem 0 0}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:1rem}
+.tag{display:inline-block;font-size:.72rem;padding:.1rem .5rem;border:1px solid var(--bd);border-radius:99px;margin:0 .25rem .25rem 0;color:var(--mut)}
+.tag.a{border-color:var(--ac);color:var(--ac)}
+button,select,input[type=search],input[type=date]{font:inherit;font-size:.85rem;padding:.35rem .6rem;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--fg)}
+button{cursor:pointer}button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+ul.p{padding-left:1.2rem}input[type=range]{width:100%;accent-color:var(--ac)}
+.sr{position:absolute;left:-9999px}svg text{fill:var(--mut);font:10px system-ui}
+</style></head><body>
+<header><div><h1>Product Leadership Radar</h1>
+<div class="meta" id="upd"></div><p class="theme" id="wt"></p></div>
+<button id="mode" aria-label="Toggle light/dark mode">Light / Dark</button></header>
+<main id="app"><p>Loading…</p></main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe=u=>/^https?:\/\//.test(u)?esc(u):'#';
+const ls={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let D,scores=ls.get('pr.scores',{}),track=ls.get('pr.track',{}),F={theme:'',type:'',from:'',q:''},archive=[];
+const T=()=>D.themes,sc=id=>scores[id]||3;
+$('#mode').onclick=()=>{const r=document.documentElement,d=(r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark';r.dataset.theme=d?'light':'dark'};
+const tags=ts=>ts.map(t=>`<span class="tag a" title="${esc(T()[t])}">${t}. ${esc(T()[t])}</span>`).join('');
+function pass(i){return(!F.theme||i.themes.includes(+F.theme))&&(!F.type||i.sourceType===F.type)&&(!F.from||(i.date&&i.date>=F.from))&&(!F.q||JSON.stringify(i).toLowerCase().includes(F.q.toLowerCase()))}
+function art(i){const s=track[i.id];return`<article class="card"><div class="meta">${esc(i.source)} · <span class="tag">${esc(i.sourceType)}</span> · ${esc(i.dateLabel)} · ${i.readMins?i.readMins+' min':'read time n/a'} · <strong>${esc(i.access)}</strong></div>
+<h3><a href="${safe(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a></h3><div>${tags(i.themes)}</div><p>${esc(i.summary)}</p>
+<div class="bar"><button data-t="${esc(i.id)}" data-s="read" class="${s==='read'?'on':''}" aria-pressed="${s==='read'}">Read</button><button data-t="${esc(i.id)}" data-s="later" class="${s==='later'?'on':''}" aria-pressed="${s==='later'}">Save for later</button></div></article>`}
+function radar(){const ids=Object.keys(T()),n=ids.length,c=130,r=100;const pt=(i,v)=>{const a=-Math.PI/2+2*Math.PI*i/n;return[c+r*v/5*Math.cos(a),c+r*v/5*Math.sin(a)]};
+const ring=v=>ids.map((_,i)=>pt(i,v).join(',')).join(' ');
+return`<svg viewBox="0 0 260 260" role="img" aria-label="Radar chart of self-assessed skills" width="100%" style="max-width:380px">${[1,2,3,4,5].map(v=>`<polygon points="${ring(v)}" fill="none" stroke="var(--bd)"/>`).join('')}
+<polygon points="${ids.map((id,i)=>pt(i,sc(id)).join(',')).join(' ')}" fill="var(--ac)" fill-opacity=".3" stroke="var(--ac)" stroke-width="2"/>${ids.map((id,i)=>{const[x,y]=pt(i,5.9);return`<text x="${x}" y="${y}" text-anchor="middle">${id}</text>`}).join('')}</svg>`}
+function plan(){const w=Object.keys(T()).sort((a,b)=>sc(a)-sc(b)).slice(0,2),pool=D.articles.filter(a=>a.themes.some(t=>w.includes(String(t)))).slice(0,2),
+bk=D.books.find(b=>b.themes.some(t=>w.includes(String(t)))),ex=w.map(id=>D.skills.find(s=>String(s.id)===id)?.exercise).filter(Boolean)[0];
+return`<div class="card"><p class="meta">Focus skills (lowest self-scores): ${w.map(id=>esc(T()[id])).join(' · ')}</p><ul class="p">${pool.map(a=>`<li>Read: <a href="${safe(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a> (${esc(a.source)})</li>`).join('')||'<li>No matching article this week.</li>'}
+${bk?`<li>Book chapter: <em>${esc(bk.title)}</em> by ${esc(bk.author)}</li>`:''}${ex?`<li>Practice: ${esc(ex)}</li>`:''}</ul></div>`}
+function render(){const arts=D.articles.filter(pass),bks=D.books,bw=bks.find(b=>b.id===D.bookOfTheWeek);
+const done=Object.values(track).filter(v=>v==='read').length,later=Object.values(track).filter(v=>v==='later').length;
+$('#upd').textContent=`Last updated: ${D.lastUpdated} · Week ${D.week}`;$('#wt').textContent='Theme of the week: '+D.themeOfTheWeek;
+const opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${esc(k)}" ${String(v)===k?'selected':''}>${esc(l)}</option>`).join('');
+$('#app').innerHTML=`
+<div class="bar" role="search"><select id="ft" aria-label="Theme"><option value="">All themes</option>${opt(T(),F.theme)}</select>
+<select id="fy" aria-label="Source type"><option value="">All source types</option>${opt({Consulting:'Consulting',Research:'Research',Other:'Other'},F.type)}</select>
+<label class="meta">Published after <input type="date" id="fd" value="${esc(F.from)}"></label><input type="search" id="fq" placeholder="Keyword…" aria-label="Keyword" value="${esc(F.q)}"></div>
+<h2>This week’s must-reads</h2><div class="grid">${arts.map(art).join('')||'<p>No items match.</p>'}</div>
+<h2>AI &amp; market pulse</h2><ul class="p">${D.pulse.map(p=>`<li>${esc(p.text)} <a href="${safe(p.url)}" target="_blank" rel="noopener">${esc(p.source)}</a></li>`).join('')}</ul>
+<h2>Must-read books</h2>${bw?`<div class="card" style="border-color:var(--ac)"><span class="tag a">Book of the week</span><h3>${esc(bw.title)} — ${esc(bw.author)}</h3><p>${esc(bw.takeaway)} <em>${esc(bw.why)}</em></p></div>`:''}
+${Object.entries(T()).filter(([k])=>bks.some(b=>b.themes[0]==k)).map(([k,l])=>`<h3 style="margin-top:1rem">${k}. ${esc(l)}</h3><div class="grid">${bks.filter(b=>b.themes[0]==k).map(b=>`<div class="card"><h3>${esc(b.title)}</h3><div class="meta">${esc(b.author)}</div><p>${esc(b.takeaway)}</p><p class="meta">For product leaders: ${esc(b.why)}</p></div>`).join('')}</div>`).join('')}
+<h2>Skills map</h2><div class="grid"><div class="card">${radar()}<p class="meta">Axes = skill numbers below. Outer ring = 5.</p></div>
+${D.skills.map(s=>`<div class="card"><h3>${s.id}. ${esc(T()[s.id])}</h3><p class="meta">${esc(s.good)}</p><ul class="p meta">${s.resources.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
+<label class="meta">Self-assessment: <strong>${sc(s.id)}</strong>/5<input type="range" min="1" max="5" value="${sc(s.id)}" data-k="${s.id}"></label></div>`).join('')}</div>
+<h2>Weekly learning plan</h2><div id="plan">${plan()}</div>
+<h2>Reading tracker</h2><div class="card"><p>${done} of ${D.articles.length} this week read · ${later} saved for later (all weeks: ${Object.keys(track).length} tracked)</p></div>
+<h2>Archive</h2><p class="meta">Search above also covers archived weeks.</p><div class="grid">${archive.filter(pass).map(art).join('')||'<p class="meta">No archived items yet (or none match).</p>'}</div>`;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const id=b.dataset.t;track[id]=track[id]===b.dataset.s?undefined:b.dataset.s;if(!track[id])delete track[id];ls.set('pr.track',track);render()});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.k){scores[t.dataset.k]=+t.value;ls.set('pr.scores',scores);const y=scrollY;render();scrollTo(0,y);document.querySelector(`[data-k="${t.dataset.k}"]`)?.focus()}});
+document.addEventListener('change',e=>{const m={ft:'theme',fy:'type',fd:'from'}[e.target.id];if(m){F[m]=e.target.value;render()}});
+document.addEventListener('keydown',e=>{if(e.target.id==='fq'&&e.key==='Enter'){F.q=e.target.value;render();$('#fq').focus()}});
+(async()=>{try{D=await(await fetch('data.json')).json();render();
+for(const f of D.archiveIndex||[]){try{const a=await(await fetch(f)).json();archive.push(...a.articles)}catch{}}render()}
+catch(e){$('#app').innerHTML='<p>Could not load data.json. Serve this folder over HTTP (e.g. <code>python3 -m http.server</code>) or host it on GitHub Pages/Netlify; opening the file directly blocks fetch().</p>'}})();
+</script></body></html>
